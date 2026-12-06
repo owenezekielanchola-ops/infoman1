@@ -1,0 +1,86 @@
+=== INFOMAN1 Week 17 (F5) Clean Reconstruction, Backup & Restore Rehearsal ===
+MySQL Server Version: 9.7.2
+mysqldump Client Version: mysqldump  Ver 9.7.2 for Win64 on x86_64 (MySQL Community Server - GPL)
+Source Database: vetclinic_f5_source
+Restore Target Database: vetclinic_f5_restore
+
+=== 1. Restored Target Database Verification (vetclinic_f5_restore) ===
++----------------------+
+| active_target_db     |
++----------------------+
+| vetclinic_f5_restore |
++----------------------+
++--------------------------------+
+| Tables_in_vetclinic_f5_restore |
++--------------------------------+
+| appointment                    |
+| clinic_user                    |
+| owner                          |
+| pet                            |
+| v_clinic_appointment_summary   |
+| vaccination_record             |
+| vaccine                        |
+| veterinarian                   |
++--------------------------------+
++--------------------+-----------+
+| tbl                | row_count |
++--------------------+-----------+
+| owner              |         4 |
+| pet                |         4 |
+| veterinarian       |         3 |
+| vaccine            |         3 |
+| appointment        |         4 |
+| vaccination_record |         3 |
++--------------------+-----------+
++----------------+----------+---------------+---------------------+-----------+--------+
+| appointment_id | pet_name | owner_name    | vet_name            | status    | fee    |
++----------------+----------+---------------+---------------------+-----------+--------+
+|              1 | Bantay   | Maria Santos  | Dr. Nina Villanueva | SCHEDULED | 650.00 |
+|              2 | Luna     | Carlo Reyes   | Dr. Liza Soriano    | SCHEDULED | 800.00 |
+|              3 | Max      | Maria Santos  | Dr. Marco Bautista  | COMPLETED | 500.00 |
+|              4 | Muning   | Elena Mendoza | Dr. Nina Villanueva | SCHEDULED | 750.00 |
++----------------+----------+---------------+---------------------+-----------+--------+
+
+=== 2. Constraint Checks on Restored Target ===
+Duplicate microchip: ERROR 1062 (23000) at line 1: Duplicate entry 'MC-1001' for key 'pet.uk_pet_microchip'
+Invalid FK: ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`vetclinic_f5_restore`.`pet`, CONSTRAINT `fk_pet_owner` FOREIGN KEY (`owner_id`) REFERENCES `owner` (`id`))
+
+=== 3. Restricted Runtime Account Verification on Restored Target (vetclinic_app) ===
++-------------------------+-------------------------+----------------------+
+| USER()                  | CURRENT_USER()          | DATABASE()           |
++-------------------------+-------------------------+----------------------+
+| vetclinic_app@localhost | vetclinic_app@127.0.0.1 | vetclinic_f5_restore |
++-------------------------+-------------------------+----------------------+
++-------------------------------------------------------------------------------------------------------+
+| Grants for vetclinic_app@127.0.0.1                                                                    |
++-------------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `vetclinic_app`@`127.0.0.1`                                                     |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `vetclinic_f4_test`.* TO `vetclinic_app`@`127.0.0.1`          |
+| GRANT SELECT ON `vetclinic_f1`.`appointment` TO `vetclinic_app`@`127.0.0.1`                           |
+| GRANT SELECT, INSERT ON `vetclinic_f1`.`clinic_user` TO `vetclinic_app`@`127.0.0.1`                   |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `vetclinic_f1`.`owner` TO `vetclinic_app`@`127.0.0.1`         |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `vetclinic_f1`.`pet` TO `vetclinic_app`@`127.0.0.1`           |
+| GRANT SELECT ON `vetclinic_f1`.`v_clinic_appointment_summary` TO `vetclinic_app`@`127.0.0.1`          |
+| GRANT SELECT, INSERT ON `vetclinic_f1`.`vaccination_record` TO `vetclinic_app`@`127.0.0.1`            |
+| GRANT SELECT, UPDATE ON `vetclinic_f1`.`vaccine` TO `vetclinic_app`@`127.0.0.1`                       |
+| GRANT SELECT ON `vetclinic_f1`.`veterinarian` TO `vetclinic_app`@`127.0.0.1`                          |
+| GRANT SELECT ON `vetclinic_f5_restore`.`appointment` TO `vetclinic_app`@`127.0.0.1`                   |
+| GRANT SELECT, INSERT ON `vetclinic_f5_restore`.`clinic_user` TO `vetclinic_app`@`127.0.0.1`           |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `vetclinic_f5_restore`.`owner` TO `vetclinic_app`@`127.0.0.1` |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `vetclinic_f5_restore`.`pet` TO `vetclinic_app`@`127.0.0.1`   |
+| GRANT SELECT ON `vetclinic_f5_restore`.`v_clinic_appointment_summary` TO `vetclinic_app`@`127.0.0.1`  |
+| GRANT SELECT, INSERT ON `vetclinic_f5_restore`.`vaccination_record` TO `vetclinic_app`@`127.0.0.1`    |
+| GRANT SELECT, UPDATE ON `vetclinic_f5_restore`.`vaccine` TO `vetclinic_app`@`127.0.0.1`               |
+| GRANT SELECT ON `vetclinic_f5_restore`.`veterinarian` TO `vetclinic_app`@`127.0.0.1`                  |
+| GRANT SELECT ON `vetclinic_f5_source`.`appointment` TO `vetclinic_app`@`127.0.0.1`                    |
+| GRANT SELECT, INSERT ON `vetclinic_f5_source`.`clinic_user` TO `vetclinic_app`@`127.0.0.1`            |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `vetclinic_f5_source`.`owner` TO `vetclinic_app`@`127.0.0.1`  |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `vetclinic_f5_source`.`pet` TO `vetclinic_app`@`127.0.0.1`    |
+| GRANT SELECT ON `vetclinic_f5_source`.`v_clinic_appointment_summary` TO `vetclinic_app`@`127.0.0.1`   |
+| GRANT SELECT, INSERT ON `vetclinic_f5_source`.`vaccination_record` TO `vetclinic_app`@`127.0.0.1`     |
+| GRANT SELECT, UPDATE ON `vetclinic_f5_source`.`vaccine` TO `vetclinic_app`@`127.0.0.1`                |
+| GRANT SELECT ON `vetclinic_f5_source`.`veterinarian` TO `vetclinic_app`@`127.0.0.1`                   |
++-------------------------------------------------------------------------------------------------------+
+
+Denied DDL on restored target (CREATE TABLE restore_ddl_test):
+ERROR 1142 (42000) at line 1: CREATE command denied to user 'vetclinic_app'@'localhost' for table 'restore_ddl_test'
