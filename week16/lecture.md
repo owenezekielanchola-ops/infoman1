@@ -21,7 +21,7 @@ In our owner-pet summary query, I used `LEFT JOIN pet p ON p.owner_id = o.id` an
 
 ## 3. Root Cause Analysis
 
-When testing `POST /api/pets` with `" MC-1001 "`, `PetService.create()` checked `existsByMicrochipNumber()` before trimming whitespace, so the check returned `false`, trimmed to `"MC-1001"`, and hit MySQL's `uk_pet_microchip` unique key (`ERROR 1062`) with a generic constraint message instead of `409 Microchip number already exists: MC-1001`. Trimming `microchipNumber` before the uniqueness check in `PetService` fixed it at the service layer and passed the `ApiSecurityMockMvcTest` retest (`defects.md`).
+Whilst testing `POST /api/pets` with `" MC-1001 "`, the `PetService.create()` method called `existsByMicrochipNumber()` on the untrimmed string for which it incorrectly returned `false`. The string was then trimmed to `"MC-1001"`. This triggered MySQL's `uk_pet_microchip` unique key constraint (`ERROR 1062`). Rather than returning a specific error message of `409 Microchip number already exists: MC-1001`, a generic error occurred. Correcting `PetService` to trim `microchipNumber` prior to calling `existsByMicrochipNumber()` resolved this issue and allowed `ApiSecurityMockMvcTest` retesting to be successful (`defects.md`).
 
 ---
 
