@@ -1,0 +1,19 @@
+﻿=== BEFORE base-table update (appointment id=1 is SCHEDULED, fee=650.00) ===
++----------------+----------+---------------+---------------------+-----------+--------+
+| appointment_id | pet_name | owner_name    | vet_name            | status    | fee    |
++----------------+----------+---------------+---------------------+-----------+--------+
+|              1 | Bantay   | Maria Santos  | Dr. Nina Villanueva | SCHEDULED | 650.00 |
+|              2 | Luna     | Carlo Reyes   | Dr. Liza Soriano    | SCHEDULED | 800.00 |
+|              3 | Max      | Maria Santos  | Dr. Marco Bautista  | COMPLETED | 500.00 |
+|              4 | Muning   | Elena Mendoza | Dr. Nina Villanueva | SCHEDULED | 750.00 |
++----------------+----------+---------------+---------------------+-----------+--------+
+
+=== AFTER UPDATE appointment SET status = 'COMPLETED', fee = 700.00 WHERE id = 1 (without recreating view) ===
++----------------+----------+---------------+---------------------+-----------+--------+
+| appointment_id | pet_name | owner_name    | vet_name            | status    | fee    |
++----------------+----------+---------------+---------------------+-----------+--------+
+|              1 | Bantay   | Maria Santos  | Dr. Nina Villanueva | COMPLETED | 700.00 |
+|              2 | Luna     | Carlo Reyes   | Dr. Liza Soriano    | SCHEDULED | 800.00 |
+|              3 | Max      | Maria Santos  | Dr. Marco Bautista  | COMPLETED | 500.00 |
+|              4 | Muning   | Elena Mendoza | Dr. Nina Villanueva | SCHEDULED | 750.00 |
++----------------+----------+---------------+---------------------+-----------+--------+

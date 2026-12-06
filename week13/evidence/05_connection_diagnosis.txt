@@ -1,0 +1,21 @@
+﻿=== Diagnosed Connection Check (Missing Password / Credentials Rejected) ===
+Command: mysql -h 127.0.0.1 -P 3307 -u vetclinic_app vetclinic_f1 -e "SELECT COUNT(*) FROM pet;"
+Result (without DB_PASSWORD):
+ERROR 1045 (28000): Access denied for user 'vetclinic_app'@'localhost' (using password: NO)
+
+=== Diagnosis & Resolution ===
+1. MySQL server running: YES (MySQL 9.7.2 on 127.0.0.1:3307)
+2. Port reachable: YES (TCP 3307 listening)
+3. Database exists: YES (vetclinic_f1)
+4. Credentials accepted: FAILED when DB_PASSWORD was omitted ("using password: NO"); SUCCEEDED after setting DB_PASSWORD for dedicated account vetclinic_app.
+5. Tables & mapping verified: YES (pet table accessible with SELECT privilege).
+
+=== Verified SQL Query via vetclinic_app ===
++----+------------------+--------+---------+------------------+----------+
+| id | microchip_number | name   | species | breed            | owner_id |
++----+------------------+--------+---------+------------------+----------+
+|  1 | MC-1001          | Bantay | Dog     | Aspin            |        1 |
+|  2 | MC-1002          | Luna   | Cat     | Siamese          |        2 |
+|  3 | MC-1003          | Max    | Dog     | Golden Retriever |        1 |
+|  4 | MC-1004          | Muning | Cat     | Puspin           |        3 |
++----+------------------+--------+---------+------------------+----------+

@@ -1,0 +1,14 @@
+﻿=== Test 1: Duplicate UNIQUE value (microchip_number = 'MC-1001') ===
+Input: INSERT INTO pet (microchip_number, name, species, breed, owner_id) VALUES ('MC-1001', 'DupPet', 'Dog', 'Aspin', 1);
+Result:
+ERROR 1062 (23000) at line 1: Duplicate entry 'MC-1001' for key 'pet.uk_pet_microchip'
+
+=== Test 2: Invalid FOREIGN KEY (owner_id = 999) ===
+Input: INSERT INTO pet (microchip_number, name, species, breed, owner_id) VALUES ('MC-9999', 'GhostPet', 'Cat', 'Siamese', 999);
+Result:
+ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`vetclinic_f1_test`.`pet`, CONSTRAINT `fk_pet_owner` FOREIGN KEY (`owner_id`) REFERENCES `owner` (`id`))
+
+=== Test 3: Violated CHECK constraint (fee = -50.00) ===
+Input: INSERT INTO appointment (appointment_date, reason, fee, status, pet_id, vet_id) VALUES ('2026-11-21 09:00:00', 'Invalid fee test', -50.00, 'SCHEDULED', 1, 1);
+Result:
+ERROR 3819 (HY000) at line 1: Check constraint 'chk_appointment_fee' is violated.

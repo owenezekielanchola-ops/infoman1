@@ -1,0 +1,18 @@
+﻿=== 1. Vanilla JS Frontend Read Check (GET http://localhost:8080/) ===
+HTTP 200 - Title present: True
+
+=== 2. Spring Boot REST API Response (GET http://localhost:8080/api/pets) ===
+{"content":[{"id":1,"microchipNumber":"MC-1001","name":"Bantay","species":"Dog","breed":"Aspin","ownerId":1},{"id":2,"microchipNumber":"MC-1002","name":"Luna","species":"Cat","breed":"Siamese","ownerId":2},{"id":3,"microchipNumber":"MC-1003","name":"Max","species":"Dog","breed":"Golden Retriever","ownerId":1},{"id":4,"microchipNumber":"MC-1004","name":"Muning","species":"Cat","breed":"Puspin","ownerId":3}],"empty":false,"first":true,"last":true,"number":0,"numberOfElements":4,"pageable":{"offset":0,"pageNumber":0,"pageSize":20,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":20,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":4,"totalPages":1}
+
+=== 3. Filtered API Response (GET http://localhost:8080/api/pets?species=Dog) ===
+{"content":[{"id":1,"microchipNumber":"MC-1001","name":"Bantay","species":"Dog","breed":"Aspin","ownerId":1},{"id":3,"microchipNumber":"MC-1003","name":"Max","species":"Dog","breed":"Golden Retriever","ownerId":1}],"empty":false,"first":true,"last":true,"number":0,"numberOfElements":2,"pageable":{"offset":0,"pageNumber":0,"pageSize":20,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":20,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":2,"totalPages":1}
+
+=== 4. Matching MySQL Query Output (SELECT id, microchip_number, name, species, breed, owner_id FROM pet ORDER BY id;) ===
++----+------------------+--------+---------+------------------+----------+
+| id | microchip_number | name   | species | breed            | owner_id |
++----+------------------+--------+---------+------------------+----------+
+|  1 | MC-1001          | Bantay | Dog     | Aspin            |        1 |
+|  2 | MC-1002          | Luna   | Cat     | Siamese          |        2 |
+|  3 | MC-1003          | Max    | Dog     | Golden Retriever |        1 |
+|  4 | MC-1004          | Muning | Cat     | Puspin           |        3 |
++----+------------------+--------+---------+------------------+----------+
