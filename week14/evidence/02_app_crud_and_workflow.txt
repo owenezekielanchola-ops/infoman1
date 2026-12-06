@@ -1,0 +1,105 @@
+=== CASE 1: Create Owner (POST /api/owners) ===
+Status: 201
+Body: {"id":5,"fullName":"Ana Cruz","phone":"09175550199","email":"ana.cruz@example.test"}
+
+=== CASE 2: Update Owner (PUT /api/owners/5) & Patch Owner (PATCH /api/owners/5) ===
+PUT Status: 200 | Body: {"id":5,"fullName":"Ana Cruz-Reyes","phone":"09175550198","email":"ana.cruz@example.test"}
+PATCH Status: 200 | Body: {"id":5,"fullName":"Ana Cruz-Reyes","phone":"09175550197","email":"ana.cruz@example.test"}
+
+=== CASE 3: Create Pet with Relationship (POST /api/pets) ===
+Status: 201
+Body: {"id":5,"microchipNumber":"MC-2099","name":"Brownie","species":"Dog","breed":"Aspin","ownerId":5}
+
+=== CASE 4: Update Pet (PUT /api/pets/5) & Patch Pet (PATCH /api/pets/5) ===
+PUT Status: 200 | Body: {"id":5,"microchipNumber":"MC-2099","name":"Brownie Jr.","species":"Dog","breed":"Aspin Mix","ownerId":5}
+PATCH Status: 200 | Body: {"id":5,"microchipNumber":"MC-2099","name":"Brownie Jr.","species":"Dog","breed":"Native Aspin","ownerId":5}
+
+MySQL Verification After Create/Update/Patch:
++----+----------------+-------------+
+| id | full_name      | phone       |
++----+----------------+-------------+
+|  5 | Ana Cruz-Reyes | 09175550197 |
++----+----------------+-------------+
++----+------------------+-------------+--------------+----------+
+| id | microchip_number | name        | breed        | owner_id |
++----+------------------+-------------+--------------+----------+
+|  5 | MC-2099          | Brownie Jr. | Native Aspin |        5 |
++----+------------------+-------------+--------------+----------+
+
+=== CASE 5: Validation Error (400 Bad Request) ===
+Status: 400
+Body: {"status":400,"message":"Validation failed","timestamp":"2026-12-06T20:30:07.8329088","errors":[{"field":"fullName","message":"Full name is required"},{"field":"email","message":"Email must be valid"},{"field":"phone","message":"Phone must be between 7 and 20 characters"}]}
+
+=== CASE 6: Missing Resource (404 Not Found) ===
+Status: 404
+Body: {"status":404,"message":"Pet not found with id: 9999","timestamp":"2026-12-06T20:30:07.8874177","errors":null}
+
+=== CASE 7: Conflict Guards (409 Conflict) ===
+7a. Duplicate Microchip: Status 409 | {"status":409,"message":"Microchip number already exists: MC-1001","timestamp":"2026-12-06T20:30:07.9022787","errors":null}
+7b. Delete Owner with Pets: Status 409 | {"status":409,"message":"Cannot delete owner with registered pets. Reassign or remove pets first.","timestamp":"2026-12-06T20:30:07.9306382","errors":null}
+7c. Delete Pet with Appointments/Records: Status 409 | {"status":409,"message":"Cannot delete pet with existing appointments or vaccination records.","timestamp":"2026-12-06T20:30:07.9527281","errors":null}
+
+=== CASE 8: Delete Pet (204) & Delete Owner (204) ===
+DELETE /api/pets/5 -> Status: 204
+DELETE /api/owners/5 -> Status: 204
+MySQL After Deletes:
++--------------+
+| owners_count |
++--------------+
+|            4 |
++--------------+
++------------+
+| pets_count |
++------------+
+|          4 |
++------------+
+
+=== CASE 9: Backend Offline / Network Failure Simulation ===
+GET /api/pets while stopped -> Status: 0 | Message: The operation has timed out.
+
+=== ATOMIC WORKFLOW TEST: Administer Vaccine (POST /api/vaccinations) ===
+
+1. BEFORE SUCCESS WORKFLOW (MySQL):
++----+--------------+-------------+
+| id | name         | stock_doses |
++----+--------------+-------------+
+|  1 | Rabies Guard |          10 |
++----+--------------+-------------+
++---------------+
+| total_records |
++---------------+
+|             3 |
++---------------+
+
+2. SUCCESS API CALL (POST /api/vaccinations for petId=5, vaccineId=1, administeredDate=2026-11-28):
+Status: 201
+Body: {"id":4,"petId":5,"petName":"Brownie Jr.","vaccineId":1,"vaccineName":"Rabies Guard","administeredDate":"2026-11-28","nextDueDate":"2027-11-28","remainingStockDoses":9}
+
+3. AFTER COMMIT (MySQL — vaccine.stock_doses 10 -> 9 AND vaccination_record inserted):
++----+--------------+-------------+
+| id | name         | stock_doses |
++----+--------------+-------------+
+|  1 | Rabies Guard |           9 |
++----+--------------+-------------+
++----+--------+------------+-------------------+---------------+
+| id | pet_id | vaccine_id | administered_date | next_due_date |
++----+--------+------------+-------------------+---------------+
+|  4 |      5 |          1 | 2026-11-28        | 2027-11-28    |
++----+--------+------------+-------------------+---------------+
+
+4. CONTROLLED POST-WRITE FAILURE (Duplicate petId=1, vaccineId=1, administeredDate=2026-10-01):
+(Service executes UPDATE vaccine SET stock_doses = stock_doses - 1 first, then INSERT hits uk_pet_vaccine_date -> rolls back!)
+Status: 409
+Body: {"status":409,"message":"Operation conflicts with existing records or database constraints","timestamp":"2026-12-06T20:30:08.231835","errors":null}
+
+5. AFTER ROLLBACK (MySQL — vaccine.stock_doses remains 9 and record count unchanged):
++----+--------------+-------------+
+| id | name         | stock_doses |
++----+--------------+-------------+
+|  1 | Rabies Guard |           9 |
++----+--------------+-------------+
++---------------+
+| total_records |
++---------------+
+|             4 |
++---------------+
