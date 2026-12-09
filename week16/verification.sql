@@ -1,6 +1,9 @@
 -- INFOMAN1 Week 16 (F4) - Report Verification, Constraint Checks, and EXPLAIN Plan
 -- Runs against a disposable test database (vetclinic_f4_test) so vetclinic_f1 is untouched.
 -- Target: MySQL 8.0.16+ (InnoDB)
+-- Invocation: mysql --force -h 127.0.0.1 -P 3307 -u root -p -t < week16/verification.sql
+--   (--force prints the 3 expected constraint errors at the end without aborting;
+--    vetclinic_f4_test remains fully built and seeded for Step 2 Maven tests.)
 
 DROP DATABASE IF EXISTS vetclinic_f4_test;
 CREATE DATABASE vetclinic_f4_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -70,6 +73,16 @@ CREATE TABLE vaccination_record (
     CONSTRAINT chk_vaccination_dates CHECK (next_due_date IS NULL OR next_due_date >= administered_date)
 ) ENGINE=InnoDB;
 
+CREATE TABLE clinic_user (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    username VARCHAR(50) NOT NULL,
+    password_hash VARCHAR(100) NOT NULL,
+    role VARCHAR(20) NOT NULL,
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    CONSTRAINT uk_clinic_user_username UNIQUE (username),
+    CONSTRAINT chk_clinic_user_role CHECK (role IN ('READER', 'MANAGER'))
+) ENGINE=InnoDB;
+
 CREATE OR REPLACE VIEW v_clinic_appointment_summary AS
 SELECT
     a.id AS appointment_id,
@@ -121,6 +134,11 @@ INSERT INTO appointment (id, appointment_date, reason, fee, status, pet_id, vet_
 (3, '2026-11-19 14:00:00', 'Post-surgery follow-up', 500.00, 'COMPLETED', 3, 2),
 (4, '2026-11-20 10:15:00', 'Dental cleaning assessment', 750.00, 'SCHEDULED', 4, 1);
 
+INSERT INTO vaccination_record (id, pet_id, vaccine_id, administered_date, next_due_date) VALUES
+(1, 1, 1, '2026-10-01', '2027-10-01'),
+(2, 2, 3, '2026-10-05', '2027-10-05'),
+(3, 3, 2, '2026-10-12', '2027-10-12');
+
 -- 1. Report verification: LEFT JOIN preserves Owner 4 (0 pets) vs Owner 1 (2 pets)
 SELECT
     o.id AS owner_id,
@@ -152,15 +170,30 @@ SELECT SUM(fee) AS total_scheduled_fees
 FROM v_clinic_appointment_summary
 WHERE status = 'SCHEDULED';
 
--- 3. EXPLAIN query on joined summary view and species filter
-EXPLAIN
+-- 3. EXPLAIN FORMAT=TREE on joined summary view and species filter
+EXPLAIN FORMAT=TREE
 SELECT appointment_id, pet_name, owner_name, vet_name, status, fee
 FROM v_clinic_appointment_summary
 WHERE status = 'SCHEDULED'
 ORDER BY appointment_id;
 
-EXPLAIN
+EXPLAIN FORMAT=TREE
 SELECT id, microchip_number, name, species, owner_id
 FROM pet
 WHERE species = 'Dog'
 ORDER BY id;
+
+-- 4. Constraint Rejection Tests (run script with --force to observe all 3 expected errors)
+-- TC-06: Duplicate UNIQUE microchip_number ('MC-1001') -> Expected ERROR 1062
+SELECT '--- TC-06: Duplicate UNIQUE microchip (expected ERROR 1062) ---' AS constraint_check;
+INSERT INTO pet (microchip_number, name, species, breed, owner_id)
+VALUES ('MC-1001', 'DuplicatePet', 'Dog', 'Aspin', 1);
+
+-- TC-07: Invalid FOREIGN KEY owner_id (999) -> Expected ERROR 1452
+SELECT '--- TC-07: Invalid FK owner_id=999 (expected ERROR 1452) ---' AS constraint_check;
+INSERT INTO pet (microchip_number, name, species, breed, owner_id)
+VALUES ('MC-9999', 'OrphanPet', 'Cat', 'Puspin', 999);
+
+-- TC-14: Negative vaccine stock CHECK constraint -> Expected ERROR 3819
+SELECT '--- TC-14: Negative vaccine stock_doses=-1 (expected ERROR 3819) ---' AS constraint_check;
+UPDATE vaccine SET stock_doses = -1 WHERE id = 1;
