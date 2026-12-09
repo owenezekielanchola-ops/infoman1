@@ -1,48 +1,51 @@
-=== CASE 1: Create Owner (POST /api/owners) ===
-Status: 201
-Body: {"id":5,"fullName":"Ana Cruz","phone":"09175550199","email":"ana.cruz@example.test"}
+﻿=== INFOMAN1 Week 14 (F2) — Chronological CRUD, Validation, Delete Policy & Atomic Workflow Evidence ===
+Application: webdev2 branch week14 (http://127.0.0.1:8080) -> MySQL vetclinic_f1 (as vetclinic_app)
 
-=== CASE 2: Update Owner (PUT /api/owners/5) & Patch Owner (PATCH /api/owners/5) ===
-PUT Status: 200 | Body: {"id":5,"fullName":"Ana Cruz-Reyes","phone":"09175550198","email":"ana.cruz@example.test"}
-PATCH Status: 200 | Body: {"id":5,"fullName":"Ana Cruz-Reyes","phone":"09175550197","email":"ana.cruz@example.test"}
+=== CASE 1: Create, List & Detail Read Owner (POST / GET /api/owners) ===
+POST /api/owners -> Status: 201 | Body: {"id":9,"fullName":"Ana Cruz","phone":"09175550199","email":"ana.cruz@example.test"}
+GET /api/owners (list) -> Status: 200 | totalElements: 5 | Body: {"content":[{"id":1,"fullName":"Maria Santos","phone":"09171234501","email":"maria.santos@example.test"},{"id":2,"fullName":"Carlo Reyes","phone":"09171234502","email":"carlo.reyes@example.test"},{"id":3,"fullName":"Elena Mendoza","phone":"09171234503","email":"elena.mendoza@example.test"},{"id":4,"fullName":"Paolo Navarro","phone":"09171234504","email":"paolo.navarro@example.test"},{"id":9,"fullName":"Ana Cruz","phone":"09175550199","email":"ana.cruz@example.test"}],"empty":false,"first":true,"last":true,"number":0,"numberOfElements":5,"pageable":{"offset":0,"pageNumber":0,"pageSize":20,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":20,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":5,"totalPages":1}
+GET /api/owners/9 (detail) -> Status: 200 | Body: {"id":9,"fullName":"Ana Cruz","phone":"09175550199","email":"ana.cruz@example.test"}
 
-=== CASE 3: Create Pet with Relationship (POST /api/pets) ===
-Status: 201
-Body: {"id":5,"microchipNumber":"MC-2099","name":"Brownie","species":"Dog","breed":"Aspin","ownerId":5}
+=== CASE 2: Update & Patch Owner (PUT & PATCH /api/owners/9) ===
+PUT Status: 200 | Body: {"id":9,"fullName":"Ana Cruz-Reyes","phone":"09175550198","email":"ana.cruz@example.test"}
+PATCH Status: 200 | Body: {"id":9,"fullName":"Ana Cruz-Reyes","phone":"09175550197","email":"ana.cruz@example.test"}
 
-=== CASE 4: Update Pet (PUT /api/pets/5) & Patch Pet (PATCH /api/pets/5) ===
-PUT Status: 200 | Body: {"id":5,"microchipNumber":"MC-2099","name":"Brownie Jr.","species":"Dog","breed":"Aspin Mix","ownerId":5}
-PATCH Status: 200 | Body: {"id":5,"microchipNumber":"MC-2099","name":"Brownie Jr.","species":"Dog","breed":"Native Aspin","ownerId":5}
+=== CASE 3: Create, List, Filter & Detail Read Pet (POST / GET /api/pets) ===
+POST /api/pets -> Status: 201 | Body: {"id":6,"microchipNumber":"MC-2099","name":"Brownie","species":"Dog","breed":"Aspin","ownerId":9}
+GET /api/pets?page=0&size=10 (list) -> Status: 200 | Body: {"content":[{"id":1,"microchipNumber":"MC-1001","name":"Bantay","species":"Dog","breed":"Aspin","ownerId":1},{"id":2,"microchipNumber":"MC-1002","name":"Luna","species":"Cat","breed":"Siamese","ownerId":2},{"id":3,"microchipNumber":"MC-1003","name":"Max","species":"Dog","breed":"Golden Retriever","ownerId":1},{"id":4,"microchipNumber":"MC-1004","name":"Muning","species":"Cat","breed":"Puspin","ownerId":3},{"id":6,"microchipNumber":"MC-2099","name":"Brownie","species":"Dog","breed":"Aspin","ownerId":9}],"empty":false,"first":true,"last":true,"number":0,"numberOfElements":5,"pageable":{"offset":0,"pageNumber":0,"pageSize":10,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":10,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":5,"totalPages":1}
+GET /api/pets?species=Dog&page=0&size=10 (filtered list) -> Status: 200 | Body: {"content":[{"id":1,"microchipNumber":"MC-1001","name":"Bantay","species":"Dog","breed":"Aspin","ownerId":1},{"id":3,"microchipNumber":"MC-1003","name":"Max","species":"Dog","breed":"Golden Retriever","ownerId":1},{"id":6,"microchipNumber":"MC-2099","name":"Brownie","species":"Dog","breed":"Aspin","ownerId":9}],"empty":false,"first":true,"last":true,"number":0,"numberOfElements":3,"pageable":{"offset":0,"pageNumber":0,"pageSize":10,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":10,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":3,"totalPages":1}
+GET /api/pets/6 (detail) -> Status: 200 | Body: {"id":6,"microchipNumber":"MC-2099","name":"Brownie","species":"Dog","breed":"Aspin","ownerId":9}
 
-MySQL Verification After Create/Update/Patch:
-+----+----------------+-------------+
-| id | full_name      | phone       |
-+----+----------------+-------------+
-|  5 | Ana Cruz-Reyes | 09175550197 |
-+----+----------------+-------------+
-+----+------------------+-------------+--------------+----------+
-| id | microchip_number | name        | breed        | owner_id |
-+----+------------------+-------------+--------------+----------+
-|  5 | MC-2099          | Brownie Jr. | Native Aspin |        5 |
-+----+------------------+-------------+--------------+----------+
+=== CASE 4: Update & Patch Pet (PUT & PATCH /api/pets/6) ===
+PUT Status: 200 | Body: {"id":6,"microchipNumber":"MC-2099","name":"Brownie Jr.","species":"Dog","breed":"Aspin Mix","ownerId":9}
+PATCH Status: 200 | Body: {"id":6,"microchipNumber":"MC-2099","name":"Brownie Jr.","species":"Dog","breed":"Native Aspin","ownerId":9}
+MySQL Verification After Owner & Pet Create/Update/Patch:
++----+----------------+-------------+-----------------------+
+| id | full_name      | phone       | email                 |
++----+----------------+-------------+-----------------------+
+|  9 | Ana Cruz-Reyes | 09175550197 | ana.cruz@example.test |
++----+----------------+-------------+-----------------------+
++----+------------------+-------------+---------+--------------+----------+
+| id | microchip_number | name        | species | breed        | owner_id |
++----+------------------+-------------+---------+--------------+----------+
+|  6 | MC-2099          | Brownie Jr. | Dog     | Native Aspin |        9 |
++----+------------------+-------------+---------+--------------+----------+
 
 === CASE 5: Validation Error (400 Bad Request) ===
-Status: 400
-Body: {"status":400,"message":"Validation failed","timestamp":"2026-12-06T20:30:07.8329088","errors":[{"field":"fullName","message":"Full name is required"},{"field":"email","message":"Email must be valid"},{"field":"phone","message":"Phone must be between 7 and 20 characters"}]}
+Status: 400 | Body: {"status":400,"message":"Validation failed","timestamp":"2026-12-10T01:37:32.6352304","errors":[{"field":"phone","message":"Phone must be between 7 and 20 characters"},{"field":"email","message":"Email must be valid"},{"field":"fullName","message":"Full name is required"}]}
 
 === CASE 6: Missing Resource (404 Not Found) ===
-Status: 404
-Body: {"status":404,"message":"Pet not found with id: 9999","timestamp":"2026-12-06T20:30:07.8874177","errors":null}
+Status: 404 | Body: {"status":404,"message":"Pet not found with id: 9999","timestamp":"2026-12-10T01:37:32.6644732","errors":null}
 
 === CASE 7: Conflict Guards (409 Conflict) ===
-7a. Duplicate Microchip: Status 409 | {"status":409,"message":"Microchip number already exists: MC-1001","timestamp":"2026-12-06T20:30:07.9022787","errors":null}
-7b. Delete Owner with Pets: Status 409 | {"status":409,"message":"Cannot delete owner with registered pets. Reassign or remove pets first.","timestamp":"2026-12-06T20:30:07.9306382","errors":null}
-7c. Delete Pet with Appointments/Records: Status 409 | {"status":409,"message":"Cannot delete pet with existing appointments or vaccination records.","timestamp":"2026-12-06T20:30:07.9527281","errors":null}
+7a. Duplicate Microchip (MC-1001): Status 409 | {"status":409,"message":"Microchip number already exists: MC-1001","timestamp":"2026-12-10T01:37:32.6746586","errors":null}
+7b. Delete Owner 9 with Registered Pet 6: Status 409 | {"status":409,"message":"Cannot delete owner with registered pets. Reassign or remove pets first.","timestamp":"2026-12-10T01:37:32.6952526","errors":null}
+7c. Delete Seeded Pet 1 with Appointments/Records: Status 409 | {"status":409,"message":"Cannot delete pet with existing appointments or vaccination records.","timestamp":"2026-12-10T01:37:32.7201295","errors":null}
 
-=== CASE 8: Delete Pet (204) & Delete Owner (204) ===
-DELETE /api/pets/5 -> Status: 204
-DELETE /api/owners/5 -> Status: 204
-MySQL After Deletes:
+=== CASE 8: Clean Delete of Temporary Pet (6) & Owner (9) (204 No Content) ===
+DELETE /api/pets/6 -> Status: 204
+DELETE /api/owners/9 -> Status: 204
+MySQL Verification After Clean Deletes:
 +--------------+
 | owners_count |
 +--------------+
@@ -54,11 +57,7 @@ MySQL After Deletes:
 |          4 |
 +------------+
 
-=== CASE 9: Backend Offline / Network Failure Simulation ===
-GET /api/pets while stopped -> Status: 0 | Message: The operation has timed out.
-
-=== ATOMIC WORKFLOW TEST: Administer Vaccine (POST /api/vaccinations) ===
-
+=== CASE 9: Atomic Workflow (POST /api/vaccinations on Existing Seeded Pet #4 'Muning') ===
 1. BEFORE SUCCESS WORKFLOW (MySQL):
 +----+--------------+-------------+
 | id | name         | stock_doses |
@@ -70,11 +69,8 @@ GET /api/pets while stopped -> Status: 0 | Message: The operation has timed out.
 +---------------+
 |             3 |
 +---------------+
-
-2. SUCCESS API CALL (POST /api/vaccinations for petId=5, vaccineId=1, administeredDate=2026-11-28):
-Status: 201
-Body: {"id":4,"petId":5,"petName":"Brownie Jr.","vaccineId":1,"vaccineName":"Rabies Guard","administeredDate":"2026-11-28","nextDueDate":"2027-11-28","remainingStockDoses":9}
-
+2. SUCCESS API CALL (POST /api/vaccinations for petId=4, vaccineId=1, administeredDate=2026-11-28):
+Status: 201 | Body: {"id":6,"petId":4,"petName":"Muning","vaccineId":1,"vaccineName":"Rabies Guard","administeredDate":"2026-11-28","nextDueDate":"2027-11-28","remainingStockDoses":9}
 3. AFTER COMMIT (MySQL — vaccine.stock_doses 10 -> 9 AND vaccination_record inserted):
 +----+--------------+-------------+
 | id | name         | stock_doses |
@@ -84,15 +80,12 @@ Body: {"id":4,"petId":5,"petName":"Brownie Jr.","vaccineId":1,"vaccineName":"Rab
 +----+--------+------------+-------------------+---------------+
 | id | pet_id | vaccine_id | administered_date | next_due_date |
 +----+--------+------------+-------------------+---------------+
-|  4 |      5 |          1 | 2026-11-28        | 2027-11-28    |
+|  6 |      4 |          1 | 2026-11-28        | 2027-11-28    |
 +----+--------+------------+-------------------+---------------+
-
 4. CONTROLLED POST-WRITE FAILURE (Duplicate petId=1, vaccineId=1, administeredDate=2026-10-01):
-(Service executes UPDATE vaccine SET stock_doses = stock_doses - 1 first, then INSERT hits uk_pet_vaccine_date -> rolls back!)
-Status: 409
-Body: {"status":409,"message":"Operation conflicts with existing records or database constraints","timestamp":"2026-12-06T20:30:08.231835","errors":null}
-
-5. AFTER ROLLBACK (MySQL — vaccine.stock_doses remains 9 and record count unchanged):
+   (VaccinationService.administerVaccine decrements stock_doses first, then saveAndFlush hits uk_pet_vaccine_date -> rolls back!)
+Status: 409 | Body: {"status":409,"message":"Operation conflicts with existing records or database constraints","timestamp":"2026-12-10T01:37:34.0694103","errors":null}
+5. AFTER ROLLBACK (MySQL — vaccine.stock_doses stays 9 and record count unchanged at 4):
 +----+--------------+-------------+
 | id | name         | stock_doses |
 +----+--------------+-------------+
@@ -103,3 +96,6 @@ Body: {"status":409,"message":"Operation conflicts with existing records or data
 +---------------+
 |             4 |
 +---------------+
+
+=== CASE 10: Backend Offline / Network Failure Simulation ===
+GET /api/pets while stopped -> Status: 0 | Message: Unable to connect to the remote server

@@ -1,6 +1,9 @@
 -- INFOMAN1 Week 14 (F2) - Executable Transaction, Rollback, and Savepoint Proof
 -- Prerequisites: MySQL 8.0.16+ (InnoDB). Uses a disposable test database (vetclinic_f2_test)
 -- so development data in vetclinic_f1 is preserved.
+-- Invocation: mysql --force -h 127.0.0.1 -P 3307 -u root -p -t < week14/transactions.sql
+--   (--force allows Scenario 2's deliberate duplicate INSERT to emit ERROR 1062 and
+--    continue straight into ROLLBACK and Scenario 3.)
 
 DROP DATABASE IF EXISTS vetclinic_f2_test;
 CREATE DATABASE vetclinic_f2_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -64,9 +67,13 @@ INSERT INTO vaccination_record (id, pet_id, vaccine_id, administered_date, next_
 (1, 1, 1, '2026-10-01', '2027-10-01');
 
 -- ============================================================================
--- SCENARIO 1: Successful Atomic Commit (stock_doses 5 -> 4 + new record)
+-- SCENARIO 1: Successful Atomic Commit
+-- Expected BEFORE: vaccine id=2 stock_doses=5; vaccination_record has 1 row (id=1).
+-- Expected AFTER:  vaccine id=2 stock_doses=4 (ROW_COUNT()=1); vaccination_record
+--                  has 2 rows (id=1 and new id=2 for pet_id=1, vaccine_id=2, 2026-11-25),
+--                  confirmed durable from a second separate MySQL connection.
 -- ============================================================================
-SELECT '--- SCENARIO 1 BEFORE ---' AS step;
+SELECT '--- SCENARIO 1 BEFORE ---' AS step, CONNECTION_ID() AS conn_id;
 SELECT id, name, stock_doses FROM vaccine WHERE id = 2;
 SELECT id, pet_id, vaccine_id, administered_date FROM vaccination_record ORDER BY id;
 
@@ -78,14 +85,16 @@ INSERT INTO vaccination_record (pet_id, vaccine_id, administered_date, next_due_
 VALUES (1, 2, '2026-11-25', '2027-11-25');
 COMMIT;
 
-SELECT '--- SCENARIO 1 AFTER COMMIT ---' AS step;
+SELECT '--- SCENARIO 1 AFTER COMMIT (SAME CONNECTION) ---' AS step, CONNECTION_ID() AS conn_id;
 SELECT id, name, stock_doses FROM vaccine WHERE id = 2;
 SELECT id, pet_id, vaccine_id, administered_date FROM vaccination_record ORDER BY id;
 
 -- ============================================================================
 -- SCENARIO 2: Controlled Post-Write Failure & Full Rollback
--- First write updates vaccine id=1 (10 -> 9); second write hits duplicate
--- uk_pet_vaccine_date (1, 1, '2026-10-01') -> ROLLBACK restores 10.
+-- Expected BEFORE: vaccine id=1 stock_doses=10; vaccination_record count=2.
+-- Inside TX:       first write updates vaccine id=1 (10 -> 9); second write hits
+--                  unique constraint uk_pet_vaccine_date (1, 1, '2026-10-01') -> ERROR 1062.
+-- Expected AFTER:  ROLLBACK restores vaccine id=1 stock_doses=10; count remains 2.
 -- ============================================================================
 SELECT '--- SCENARIO 2 BEFORE ---' AS step;
 SELECT id, name, stock_doses FROM vaccine WHERE id = 1;
@@ -95,9 +104,9 @@ START TRANSACTION;
 SELECT id, stock_doses FROM vaccine WHERE id = 1 FOR UPDATE;
 UPDATE vaccine SET stock_doses = stock_doses - 1 WHERE id = 1 AND stock_doses > 0;
 SELECT id, stock_doses AS in_tx_before_failure FROM vaccine WHERE id = 1;
--- Run duplicate insert separately with --force or observe ERROR 1062, then ROLLBACK:
--- INSERT INTO vaccination_record (pet_id, vaccine_id, administered_date, next_due_date)
--- VALUES (1, 1, '2026-10-01', '2027-10-01');
+-- Deliberate post-write failure (expected ERROR 1062 on uk_pet_vaccine_date when run with --force):
+INSERT INTO vaccination_record (pet_id, vaccine_id, administered_date, next_due_date)
+VALUES (1, 1, '2026-10-01', '2027-10-01');
 ROLLBACK;
 
 SELECT '--- SCENARIO 2 AFTER ROLLBACK ---' AS step;
@@ -106,6 +115,10 @@ SELECT COUNT(*) AS record_count FROM vaccination_record;
 
 -- ============================================================================
 -- SCENARIO 3: Savepoint (Partial Rollback vs Full Rollback)
+-- Expected BEFORE:         vaccine id=3 stock_doses=1; vaccination_record has 2 rows (id=1,2).
+-- Inside TX after write 2: vaccine id=3 stock_doses=0; vaccination_record has 3 rows (id=1,2,3).
+-- After ROLLBACK TO SP:    vaccine id=3 stock_doses=0 (kept); vaccination_record back to 2 rows (id=1,2).
+-- After full ROLLBACK:     vaccine id=3 stock_doses=1 (restored); vaccination_record stays 2 rows (id=1,2).
 -- ============================================================================
 SELECT '--- SCENARIO 3 BEFORE ---' AS step;
 SELECT id, name, stock_doses FROM vaccine WHERE id = 3;
