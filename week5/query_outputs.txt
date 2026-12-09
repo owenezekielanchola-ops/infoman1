@@ -1,0 +1,62 @@
+﻿=== INFOMAN1 Week 5 (Lab 5) — Live MySQL Query Execution Outputs ===
+Database: infoman1_vetclinic
+
+--- Task 1.1: SELECT * FROM pet; ---
++--------+--------+---------+-----+----------+
+| pet_id | name   | species | age | owner_id |
++--------+--------+---------+-----+----------+
+|      1 | Bantay | Dog     |   4 |        1 |
+|      2 | Luna   | Cat     |   1 |        2 |
+|      3 | Max    | Dog     |   3 |        1 |
+|      4 | Muning | Cat     |   5 |        3 |
+|      5 | Kiko   | Rabbit  |   2 |        2 |
++--------+--------+---------+-----+----------+
+
+--- Task 1.2: SELECT name, species FROM pet; ---
++--------+---------+
+| name   | species |
++--------+---------+
+| Bantay | Dog     |
+| Luna   | Cat     |
+| Max    | Dog     |
+| Muning | Cat     |
+| Kiko   | Rabbit  |
++--------+---------+
+
+--- Task 2: SELECT name, species FROM pet WHERE species = 'Dog'; ---
++--------+---------+
+| name   | species |
++--------+---------+
+| Bantay | Dog     |
+| Max    | Dog     |
++--------+---------+
+
+--- Task 3.1: SELECT name, species, age FROM pet WHERE age >= 2; ---
++--------+---------+-----+
+| name   | species | age |
++--------+---------+-----+
+| Bantay | Dog     |   4 |
+| Max    | Dog     |   3 |
+| Muning | Cat     |   5 |
+| Kiko   | Rabbit  |   2 |
++--------+---------+-----+
+
+--- Task 3.2: SELECT appointment_id, pet_id, appointment_date FROM appointment WHERE appointment_date >= '2024-01-01'; ---
++----------------+--------+---------------------+
+| appointment_id | pet_id | appointment_date    |
++----------------+--------+---------------------+
+|              2 |      1 | 2024-03-10 09:30:00 |
+|              3 |      2 | 2024-08-22 14:00:00 |
+|              4 |      4 | 2025-01-18 11:15:00 |
++----------------+--------+---------------------+
+
+--- Task 4 (Working): SELECT name, species, age FROM pet WHERE species = 'Cat'; ---
++--------+---------+-----+
+| name   | species | age |
++--------+---------+-----+
+| Luna   | Cat     |   1 |
+| Muning | Cat     |   5 |
++--------+---------+-----+
+
+--- Task 4 (Deliberately Broken): SELECT name, species, age FROM pet WHERE species = Cat; ---
+ERROR 1054 (42S22) at line 1: Unknown column 'Cat' in 'where clause'

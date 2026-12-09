@@ -11,6 +11,8 @@
 | Car | Cars have their own distinct details like plate number, model, and color, which makes Car an independent physical object in the system. |
 | Mechanic | The shop employs several mechanics with their own names and specialties, so a mechanic is an individual person who performs the repair work. |
 
+*Note:* Descriptive nouns (such as model, plate number, color, and specialty) are modeled as entity attributes rather than separate entities, and a service appointment is modeled conceptually as the M:N `services` relationship between `Mechanic` and `Car` with its own relationship attributes (`date` and `repair_note`).
+
 ## Task 2 — Attributes per Entity
 
 ### Customer
@@ -33,6 +35,11 @@
   - mechanic_id — Domain: integer (numeric ID)
   - name — Domain: text
   - specialty — Domain: text
+
+### Relationship Attributes (`services` — Service Appointment)
+- Attributes:
+  - date — Domain: date
+  - repair_note — Domain: text
 
 ## Task 3 — Relationships
 

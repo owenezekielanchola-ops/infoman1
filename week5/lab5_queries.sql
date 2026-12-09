@@ -1,4 +1,5 @@
 USE infoman1_vetclinic;
+-- Captured MySQL execution outputs (Tasks 1-4 + Task 4 ERROR 1054): see week5/query_outputs.txt
 
 -- Task 1: Basic SELECT Statements
 -- 1.1 All columns and rows
