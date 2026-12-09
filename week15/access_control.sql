@@ -9,9 +9,9 @@ CREATE USER IF NOT EXISTS 'vetclinic_app'@'localhost' IDENTIFIED BY '<LOCAL_APP_
 CREATE USER IF NOT EXISTS 'vetclinic_report'@'127.0.0.1' IDENTIFIED BY '<LOCAL_REPORT_PASSWORD>';
 CREATE USER IF NOT EXISTS 'vetclinic_report'@'localhost' IDENTIFIED BY '<LOCAL_REPORT_PASSWORD>';
 
--- 2. Remove any prior broad database-wide grant on vetclinic_app before applying table-level grants
-REVOKE ALL PRIVILEGES ON vetclinic_f1.* FROM 'vetclinic_app'@'127.0.0.1';
-REVOKE ALL PRIVILEGES ON vetclinic_f1.* FROM 'vetclinic_app'@'localhost';
+-- 2. Reset any prior grants on vetclinic_app before applying table-level grants
+--    (Global REVOKE ALL PRIVILEGES, GRANT OPTION succeeds cleanly on both fresh servers and F1/F2 upgrades without ERROR 1141)
+REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'vetclinic_app'@'127.0.0.1', 'vetclinic_app'@'localhost';
 
 -- 3. Grant least-privilege table permissions to vetclinic_app (no CREATE, ALTER, DROP, or GRANT OPTION)
 GRANT SELECT, INSERT, UPDATE, DELETE ON vetclinic_f1.owner TO 'vetclinic_app'@'127.0.0.1', 'vetclinic_app'@'localhost';
@@ -32,5 +32,5 @@ SHOW GRANTS FOR 'vetclinic_report'@'127.0.0.1';
 
 -- 6. Revoke & Restore Verification Sequence (run revoke, test denied read as vetclinic_report, then restore):
 -- REVOKE SELECT ON vetclinic_f1.v_clinic_appointment_summary FROM 'vetclinic_report'@'127.0.0.1', 'vetclinic_report'@'localhost';
--- (Reconnect as vetclinic_report and verify SELECT fails with ERROR 1142)
+-- (Reconnect as vetclinic_report and verify SELECT fails with ERROR 1044 on database access or ERROR 1142 on SELECT command)
 -- GRANT SELECT ON vetclinic_f1.v_clinic_appointment_summary TO 'vetclinic_report'@'127.0.0.1', 'vetclinic_report'@'localhost';

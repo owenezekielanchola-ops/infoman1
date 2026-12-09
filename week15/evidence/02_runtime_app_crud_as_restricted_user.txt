@@ -1,8 +1,8 @@
-=== WEBDEV2 Week 15 Security Test Matrix Results (Executed against MySQL vetclinic_f1 as vetclinic_app) ===
+﻿=== WEBDEV2 Week 15 Security & Runtime CRUD Test Results (Executed against disposable vetclinic_f3_test as restricted vetclinic_app) ===
 
 1. Anonymous Protected Read (GET /api/pets, no session):
 Status: 401
-Body: {"status":401,"message":"Authentication required","timestamp":"2026-12-06T21:03:51.904824400","errors":null}
+Body: {"status":401,"message":"Authentication required","timestamp":"2026-12-10T01:43:44.119374","errors":null}
 
 2. Valid Logins (POST /api/auth/login with CSRF token, passwords and cookies redacted):
 2a. READER (staff_reader): Status 200 | Body: {"authenticated":true,"username":"staff_reader","role":"READER"}
@@ -10,7 +10,7 @@ Body: {"status":401,"message":"Authentication required","timestamp":"2026-12-06T
 
 3. Invalid Password Login (POST /api/auth/login with wrong password):
 Status: 401
-Body: {"status":401,"message":"Invalid username or password","timestamp":"2026-12-06T21:03:52.3614171","errors":null}
+Body: {"status":401,"message":"Invalid username or password","timestamp":"2026-12-10T01:43:44.8242869","errors":null}
 
 4. READER Permitted Read (GET /api/pets?page=0&size=5 with READER session):
 Status: 200
@@ -18,26 +18,56 @@ Body: {"content":[{"id":1,"microchipNumber":"MC-1001","name":"Bantay","species":
 
 5. READER Mutation Blocked (POST /api/owners with READER session + VALID CSRF token):
 Status: 403
-Body: {"status":403,"message":"Forbidden: insufficient permissions","timestamp":"2026-12-06T21:03:52.546380800","errors":null}
+Body: {"status":403,"message":"Forbidden: insufficient permissions","timestamp":"2026-12-10T01:43:44.985261","errors":null}
 MySQL owner row count after denied READER write: 4 (unchanged from 4)
 
-6. MANAGER Mutation Succeeds (POST /api/owners + DELETE /api/owners/{id} with MANAGER session + VALID CSRF):
-Create Status: 201 | Body: {"id":8,"fullName":"F3 Verified Owner","phone":"09178889900","email":"f3.owner@example.test"} | MySQL owner count: 5
-Delete Status: 204 | MySQL owner count restored: 4
+6. MANAGER Owner & Pet Full CRUD as Restricted vetclinic_app (POST, PUT, DELETE with VALID CSRF):
+6a. Owner Create (POST /api/owners): Status 201 | Body: {"id":5,"fullName":"F3 Verified Owner","phone":"09178889900","email":"f3.owner@example.test"} | MySQL owner count: 5
+6b. Owner Update (PUT /api/owners/5): Status 200 | Body: {"id":5,"fullName":"F3 Verified Owner Updated","phone":"09178889901","email":"f3.owner@example.test"}
+6c. Pet Create (POST /api/pets): Status 201 | Body: {"id":5,"microchipNumber":"MC-F301","name":"Bantay F3","species":"Dog","breed":"Aspin","ownerId":5}
+6d. Pet Update (PUT /api/pets/5): Status 200 | Body: {"id":5,"microchipNumber":"MC-F301","name":"Bantay F3 Updated","species":"Dog","breed":"Aspin Mix","ownerId":5}
+MySQL Verification After Owner & Pet PUT Updates:
++----+---------------------------+-------------+
+| id | full_name                 | phone       |
++----+---------------------------+-------------+
+|  5 | F3 Verified Owner Updated | 09178889901 |
++----+---------------------------+-------------+
++----+------------------+-------------------+-----------+----------+
+| id | microchip_number | name              | breed     | owner_id |
++----+------------------+-------------------+-----------+----------+
+|  5 | MC-F301          | Bantay F3 Updated | Aspin Mix |        5 |
++----+------------------+-------------------+-----------+----------+
+6e. Pet Delete (DELETE /api/pets/5): Status 204 | MySQL pet count restored: 4
+6f. Owner Delete (DELETE /api/owners/5): Status 204 | MySQL owner count restored: 4
 
-7. Missing CSRF on MANAGER Mutation (POST /api/owners with MANAGER session, NO X-CSRF-TOKEN header):
+7. MANAGER Atomic Vaccination Workflow as Restricted vetclinic_app (POST /api/vaccinations — verifies vaccine UPDATE & vaccination_record INSERT grants):
+7a. Commit (petId=4, vaccineId=1, 2026-11-29): Status 201 | Body: {"id":4,"petId":4,"petName":"Muning","vaccineId":1,"vaccineName":"Rabies Guard","administeredDate":"2026-11-29","nextDueDate":"2027-11-29","remainingStockDoses":9}
+7b. Duplicate Rollback (petId=1, vaccineId=1, 2026-10-01): Status 409 | Body: {"status":409,"message":"Operation conflicts with existing records or database constraints","timestamp":"2026-12-10T01:43:46.0538528","errors":null}
+MySQL Verification (stock_doses decremented 10 -> 9 on commit, stayed 9 after duplicate rollback):
++----+--------------+-------------+
+| id | name         | stock_doses |
++----+--------------+-------------+
+|  1 | Rabies Guard |           9 |
++----+--------------+-------------+
++----+--------+------------+-------------------+---------------+
+| id | pet_id | vaccine_id | administered_date | next_due_date |
++----+--------+------------+-------------------+---------------+
+|  4 |      4 |          1 | 2026-11-29        | 2027-11-29    |
++----+--------+------------+-------------------+---------------+
+
+8. Missing CSRF on MANAGER Mutation (POST /api/owners with MANAGER session, NO X-CSRF-TOKEN header):
 Status: 403
-Body: {"status":403,"message":"Invalid or missing CSRF token","timestamp":"2026-12-06T21:03:55.263815100","errors":null}
+Body: {"status":403,"message":"Invalid or missing CSRF token","timestamp":"2026-12-10T01:43:46.132886500","errors":null}
 MySQL owner row count after denied missing-CSRF write: 4 (unchanged from 4)
 
-8. Logout Invalidates Session (POST /api/auth/logout with CSRF -> subsequent GET /api/pets):
+9. Logout Invalidates Session (POST /api/auth/logout with CSRF -> subsequent GET /api/pets):
 Logout Status: 200 | Body: {"authenticated":false,"username":null,"role":null}
-Post-Logout GET /api/pets Status: 401 | Body: {"status":401,"message":"Authentication required","timestamp":"2026-12-06T21:03:55.747214900","errors":null}
+Post-Logout GET /api/pets Status: 401 | Body: {"status":401,"message":"Authentication required","timestamp":"2026-12-10T01:43:46.271449400","errors":null}
 
-9. Stored Clinic Users Check (MySQL clinic_user table, hashes redacted):
+10. Stored Clinic Users Check (MySQL clinic_user table, hashes redacted):
 +----+----------------+----------------------------------+---------+---------+
 | id | username       | password_hash_check              | role    | enabled |
 +----+----------------+----------------------------------+---------+---------+
-|  1 | staff_reader   | $2a$10$h13oM...[bcrypt-redacted] | READER  |       1 |
-|  2 | clinic_manager | $2a$10$IPkb2...[bcrypt-redacted] | MANAGER |       1 |
+|  1 | staff_reader   | $2a$10$jl/Mr...[bcrypt-redacted] | READER  |       1 |
+|  2 | clinic_manager | $2a$10$BdApX...[bcrypt-redacted] | MANAGER |       1 |
 +----+----------------+----------------------------------+---------+---------+

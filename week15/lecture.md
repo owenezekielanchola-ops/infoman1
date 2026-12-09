@@ -29,7 +29,7 @@ I split access into three roles: the local admin/maintainer owns schema changes,
 
 ## 3. GRANT / REVOKE & Views
 
-Our `v_clinic_appointment_summary` view uses default `DEFINER` security (`DEFINER='root'@'localhost' SQL SECURITY DEFINER`), which lets `vetclinic_report` read joined appointment details without having direct `SELECT` on base tables like `owner` or `pet`. When the admin runs `REVOKE SELECT` on that view, `vetclinic_report` immediately gets denied on its next session (`ERROR 1044`), and `SHOW GRANTS` confirms no broader permission remained. Restoring `GRANT SELECT` brings back only that report read without opening writes (`evidence/01_grants_denials_revoke_restore.txt`).
+Our `v_clinic_appointment_summary` view uses default `DEFINER` security (`DEFINER='root'@'localhost' SQL SECURITY DEFINER`), which lets `vetclinic_report` read joined appointment details without having direct `SELECT` on base tables like `owner` or `pet`. By contrast, `SQL SECURITY INVOKER` checks base-table permissions against the calling account rather than the view creator, which would cause `vetclinic_report` queries to fail unless direct `SELECT` privileges were also granted on `appointment`, `pet`, `owner`, and `veterinarian`. Keeping `DEFINER` preserves least privilege by exposing only the curated summary columns to the reporting user. When the admin runs `REVOKE SELECT` on that view, `vetclinic_report` immediately gets denied on its next session (`ERROR 1044`), and `SHOW GRANTS` confirms no broader permission remained. Restoring `GRANT SELECT` brings back only that report read without opening writes (`evidence/01_grants_denials_revoke_restore.txt`).
 
 ---
 
