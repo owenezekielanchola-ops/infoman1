@@ -26,7 +26,8 @@
 ## 2. Build, Run & Smoke Check (`webdev2` `finals`)
 
 ```powershell
-git -C C:\Users\Owen\Documents\webdev2 switch finals
+cd <path-to-webdev2>
+git switch finals
 $env:SPRING_PROFILES_ACTIVE="release"
 $env:DB_URL="jdbc:mysql://127.0.0.1:3307/vetclinic_release"
 $env:DB_USERNAME="vetclinic_app"
